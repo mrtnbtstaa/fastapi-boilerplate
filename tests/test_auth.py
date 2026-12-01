@@ -133,7 +133,7 @@ async def test_refresh_rejects_access_token(client):
     assert response.status_code == 401
 
 
-async def test_logout_revokes_access_and_refresh_tokens(client):
+async def test_logout_revokes_access_token(client):
     await register(client)
     login = await client.post(
         "/api/v1/auth/login-json",
@@ -144,7 +144,6 @@ async def test_logout_revokes_access_and_refresh_tokens(client):
     logout = await client.post(
         "/api/v1/auth/logout",
         headers={"Authorization": f"Bearer {tokens['access_token']}"},
-        json={"refresh_token": tokens["refresh_token"]},
     )
     assert logout.status_code == 200
 
@@ -154,10 +153,11 @@ async def test_logout_revokes_access_and_refresh_tokens(client):
     )
     assert me.status_code == 401
 
+    # Logout revokes only the access token; the refresh token stays usable.
     refreshed = await client.post(
         "/api/v1/auth/refresh", json={"refresh_token": tokens["refresh_token"]}
     )
-    assert refreshed.status_code == 401
+    assert refreshed.status_code == 200
 
 
 async def test_forgot_password_does_not_reveal_accounts(client, cache):

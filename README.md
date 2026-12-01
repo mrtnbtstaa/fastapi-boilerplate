@@ -57,7 +57,7 @@ API docs: <http://localhost:8000/docs> · health: `/health` · readiness: `/heal
 | POST | `/api/v1/auth/login` | – | OAuth2 form (`username` = email) |
 | POST | `/api/v1/auth/login-json` | – | JSON login |
 | POST | `/api/v1/auth/refresh` | – | rotates the refresh token |
-| POST | `/api/v1/auth/logout` | bearer | revokes access + optional refresh token |
+| POST | `/api/v1/auth/logout` | bearer | revokes the access token |
 | POST | `/api/v1/auth/forgot-password` | – | no account enumeration |
 | POST | `/api/v1/auth/reset-password` | – | single-use token |
 | POST | `/api/v1/auth/send-otp` | – | `purpose`: login / verify_email / reset_password |

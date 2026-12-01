@@ -60,9 +60,8 @@ async def refresh(payload: RefreshRequest, service: AuthServiceDep):
 async def logout(
     service: AuthServiceDep,
     token: Annotated[str, Depends(oauth2_scheme)],
-    payload: RefreshRequest | None = None,
 ):
-    await service.logout(token, payload.refresh_token if payload else None)
+    await service.logout(token)
     return success(None, "Logged out")
 
 

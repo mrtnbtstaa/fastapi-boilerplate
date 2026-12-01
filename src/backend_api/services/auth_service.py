@@ -110,7 +110,7 @@ class AuthService:
         return self._issue_tokens(user)
 
     # ---------- logout ----------
-    async def logout(self, access_token: str, refresh_token: str | None = None) -> None:
+    async def logout(self, access_token: str) -> None:
         try:
             payload = decode_token(access_token)
         except jwt.InvalidTokenError:
@@ -119,16 +119,6 @@ class AuthService:
             await self._blacklist(
                 access_token,
                 self._remaining_ttl(payload, settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60),
-            )
-
-        if refresh_token:
-            try:
-                refresh_payload = decode_token(refresh_token)
-            except jwt.InvalidTokenError:
-                refresh_payload = {}
-            await self._blacklist(
-                refresh_token,
-                self._remaining_ttl(refresh_payload, settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400),
             )
 
     # ---------- forgot / reset password ----------
