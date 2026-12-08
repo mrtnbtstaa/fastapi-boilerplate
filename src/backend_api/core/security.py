@@ -33,6 +33,9 @@ def verify_password(plain: str, hashed: str) -> bool:
         return False
 
 
+_REGISTERED_CLAIMS = {"sub", "type", "iat", "nbf", "exp", "iss", "jti", "aud"}
+
+
 def _create_token(
     subject: str | int,
     expires_delta: timedelta,
@@ -47,6 +50,7 @@ def _create_token(
         "nbf": now,
         "exp": now + expires_delta,
         "iss": settings.JWT_ISSUER,
+        "aud": settings.JWT_AUDIENCE,
         "jti": uuid.uuid4().hex,
     }
     # Registered claims always win over caller-provided extras.
@@ -64,11 +68,12 @@ def create_access_token(subject: str | int, extra: dict[str, Any] | None = None)
     )
 
 
-def create_refresh_token(subject: str | int) -> str:
+def create_refresh_token(subject: str | int, pwd_version: int = 0) -> str:
     return _create_token(
         subject,
         timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
         REFRESH_TOKEN_TYPE,
+        {"pwd_version": pwd_version},
     )
 
 
@@ -79,7 +84,8 @@ def decode_token(token: str, expected_type: str | None = None) -> dict[str, Any]
         settings.SECRET_KEY,
         algorithms=[settings.JWT_ALGORITHM],
         issuer=settings.JWT_ISSUER,
-        options={"require": ["exp", "iat", "sub", "type"]},
+        audience=settings.JWT_AUDIENCE,
+        options={"require": ["exp", "iat", "sub", "type", "aud"]},
     )
     if expected_type and payload.get("type") != expected_type:
         raise jwt.InvalidTokenError(f"Expected a {expected_type} token")

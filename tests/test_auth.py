@@ -176,9 +176,10 @@ async def test_password_reset_flow(client, cache):
     reset_key = next(key for key in cache.store if key.startswith("pwd_reset:"))
     token = reset_key.split(":", 1)[1]
 
+    new_password = "NewStr0ngP@ss!"
     reset = await client.post(
         "/api/v1/auth/reset-password",
-        json={"token": token, "new_password": "NewPassword123!"},
+        json={"token": token, "new_password": new_password},
     )
     assert reset.status_code == 200, reset.text
 
@@ -190,14 +191,14 @@ async def test_password_reset_flow(client, cache):
 
     new_login = await client.post(
         "/api/v1/auth/login-json",
-        json={"email": "user@example.com", "password": "NewPassword123!"},
+        json={"email": "user@example.com", "password": new_password},
     )
     assert new_login.status_code == 200
 
     # Reset tokens are single use.
     reused = await client.post(
         "/api/v1/auth/reset-password",
-        json={"token": token, "new_password": "AnotherPassword123!"},
+        json={"token": token, "new_password": "AnotherStr0ngP@ss!"},
     )
     assert reused.status_code == 422
 

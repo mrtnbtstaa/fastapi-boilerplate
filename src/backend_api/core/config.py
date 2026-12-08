@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     JWT_ALGORITHM: str = "HS256"
     JWT_ISSUER: str = "fixflow"
+    JWT_AUDIENCE: str = "fixflow-api"
     BCRYPT_ROUNDS: int = 12
 
     # ---------- otp ----------
@@ -64,17 +65,29 @@ class Settings(BaseSettings):
     # ---------- cors ----------
     CORS_ORIGINS: list[str] = ["http://localhost:3000"]
 
+    # ---------- trusted hosts ----------
+    TRUSTED_HOSTS: list[str] = ["localhost", "127.0.0.1", "testserver"]
+
     # ---------- middleware ----------
     RATE_LIMIT_ENABLED: bool = True
     RATE_LIMIT_LIMIT: int = 100
     RATE_LIMIT_WINDOW: int = 60
 
+    # ---------- auth rate limiting ----------
+    AUTH_RATE_LIMIT_ENABLED: bool = True
+    AUTH_RATE_LIMIT_LIMIT: int = 10
+    AUTH_RATE_LIMIT_WINDOW: int = 300  # 5 minutes
+    AUTH_RATE_LIMIT_LOCKOUT_WINDOW: int = 900  # 15 minutes
+
+    # ---------- request limits ----------
+    MAX_REQUEST_BODY_SIZE: int = 1048576  # 1 MB
+
     IDEMPOTENCY_ENABLED: bool = True
     IDEMPOTENCY_TTL_HOURS: int = 24
 
-    @field_validator("CORS_ORIGINS", mode="before")
+    @field_validator("CORS_ORIGINS", "TRUSTED_HOSTS", mode="before")
     @classmethod
-    def parse_cors(cls, value):
+    def parse_list(cls, value):
         """Accept JSON (`["https://a"]`), comma-separated, or plain strings."""
         if isinstance(value, str):
             value = value.strip()
@@ -82,7 +95,7 @@ class Settings(BaseSettings):
                 return []
             if value.startswith("["):
                 return json.loads(value)
-            return [origin.strip() for origin in value.split(",") if origin.strip()]
+            return [item.strip() for item in value.split(",") if item.strip()]
         return value
 
     @field_validator("JWT_ALGORITHM")
@@ -102,6 +115,8 @@ class Settings(BaseSettings):
                 )
             if "*" in self.CORS_ORIGINS:
                 raise ValueError("Wildcard CORS origin is not allowed when DEBUG is false")
+            if "*" in self.TRUSTED_HOSTS:
+                raise ValueError("Wildcard trusted host is not allowed when DEBUG is false")
         return self
 
 

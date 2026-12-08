@@ -6,7 +6,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend_api.core.security import hash_password
 from backend_api.models.user import User
 
-PASSWORD = "Password123!"
+# Test password that meets strength requirements:
+# - >= 8 chars, uppercase, lowercase, digit, special char, not common, no sequences
+PASSWORD = "Str0ngP@ssw0rd!"
 
 
 async def create_user(

@@ -2,7 +2,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from backend_api.core.dependencies import CurrentUser, DBSession, require_permission
+from backend_api.core.dependencies import (
+    CurrentUser,
+    DBSession,
+    check_user_access,
+    require_permission,
+)
 from backend_api.models.user import User
 from backend_api.repositories.user import UserRepository
 from backend_api.schemas.user import UserRead, UserUpdate
@@ -51,21 +56,34 @@ async def get_me(current_user: CurrentUser):
 
 
 @router.get("/{user_id}")
-async def get_user(user_id: int, db: DBSession, _: ReadUser):
+async def get_user(
+    user_id: int,
+    db: DBSession,
+    current_user: Annotated[User, Depends(check_user_access)],
+):
     service = get_service(db)
     user = await service.get(user_id)
     return success(UserRead.model_validate(user).model_dump())
 
 
 @router.patch("/{user_id}")
-async def update_user(user_id: int, payload: UserUpdate, db: DBSession, _: UpdateUser):
+async def update_user(
+    user_id: int,
+    payload: UserUpdate,
+    db: DBSession,
+    current_user: Annotated[User, Depends(check_user_access)],
+):
     service = get_service(db)
     user = await service.update(user_id, payload)
     return success(UserRead.model_validate(user).model_dump(), "Updated")
 
 
 @router.delete("/{user_id}")
-async def delete_user(user_id: int, db: DBSession, _: DeleteUser):
+async def delete_user(
+    user_id: int,
+    db: DBSession,
+    current_user: Annotated[User, Depends(check_user_access)],
+):
     service = get_service(db)
     await service.delete(user_id)
     return success(None, "Deleted")

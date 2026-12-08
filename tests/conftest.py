@@ -13,11 +13,14 @@ os.environ.update(
         "DATABASE_ECHO": "false",
         "REDIS_URL": "redis://localhost:6379/15",
         "RATE_LIMIT_ENABLED": "false",
+        "AUTH_RATE_LIMIT_ENABLED": "false",
         "IDEMPOTENCY_ENABLED": "true",
         "BCRYPT_ROUNDS": "4",
         "SMTP_USER": "",
         "SMTP_PASSWORD": "",
         "CORS_ORIGINS": '["http://testserver"]',
+        "TRUSTED_HOSTS": '["localhost", "127.0.0.1", "testserver"]',
+        "JWT_AUDIENCE": "fixflow-api",
     }
 )
 

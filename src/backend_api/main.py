@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Response, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
@@ -12,9 +13,12 @@ from backend_api.core.database import engine
 from backend_api.core.logging import setup_logging
 from backend_api.core.redis import RedisClient
 from backend_api.exceptions.handlers import register_exception_handlers
+from backend_api.middleware.auth_rate_limit import AuthRateLimitMiddleware
 from backend_api.middleware.idempotency import IdempotencyMiddleware
 from backend_api.middleware.rate_limit import RateLimitMiddleware
 from backend_api.middleware.request_id import RequestContextMiddleware
+from backend_api.middleware.request_size_limit import RequestSizeLimitMiddleware
+from backend_api.middleware.security_headers import SecurityHeadersMiddleware
 
 setup_logging(settings.LOG_LEVEL.upper())
 logger = logging.getLogger(__name__)
@@ -46,6 +50,16 @@ def create_app() -> FastAPI:
         RateLimitMiddleware,
         limit=settings.RATE_LIMIT_LIMIT,
         window=settings.RATE_LIMIT_WINDOW,
+    )
+    app.add_middleware(AuthRateLimitMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(
+        RequestSizeLimitMiddleware,
+        max_size=settings.MAX_REQUEST_BODY_SIZE,
+    )
+    app.add_middleware(
+        TrustedHostMiddleware,
+        allowed_hosts=settings.TRUSTED_HOSTS,
     )
     app.add_middleware(
         CORSMiddleware,

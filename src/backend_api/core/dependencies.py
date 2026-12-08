@@ -1,7 +1,7 @@
 import logging
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from jwt import InvalidTokenError
 from redis.exceptions import RedisError
@@ -81,3 +81,44 @@ def require_permission(permission: str):
         return current_user
 
     return _guard
+
+
+async def check_user_access(
+    request: Request,
+    current_user: CurrentUser,
+    permission: str = "users:read",
+) -> User:
+    """Check if current user can access target user's resource.
+
+    Allows access if:
+    - Current user is the target user (ownership)
+    - Current user has the specified permission
+    - Current user is a superuser
+
+    Extracts the target user_id from path parameters (user_id).
+    """
+    if current_user.is_superuser:
+        return current_user
+
+    # Extract target user_id from path parameters
+    target_user_id = request.path_params.get("user_id")
+    if target_user_id is None:
+        # No user_id in path - this might be a list endpoint
+        # Fall back to permission check only
+        permissions = current_user.permissions
+        if permission in permissions or "*" in permissions:
+            return current_user
+        raise ForbiddenError(f"Missing permission: {permission}")
+
+    target_user_id = int(target_user_id)
+
+    # Allow access to own resources
+    if current_user.id == target_user_id:
+        return current_user
+
+    # Check for explicit permission
+    permissions = current_user.permissions
+    if permission in permissions or "*" in permissions:
+        return current_user
+
+    raise ForbiddenError(f"Access denied: insufficient permissions to access user {target_user_id}")
